@@ -24,7 +24,11 @@ import {
   taskKey,
   findDuplicateTasks
 } from "./planner.js";
+ fix-localstorage-errors
+import { getBrowserStorage, loadState, saveState } from "./storage.js";
+
 import { loadState, saveState } from "./storage.js";
+
 import { initCloudSync } from "./account.js";
 
 import { createStudyBackup, importStudyBackup } from "./data-backup.js";
@@ -67,7 +71,18 @@ const KEY='sprout.v1',DEF={
   streak:0,
   subjectColors:{}
 };
+ fix-localstorage-errors
+const storage = getBrowserStorage();
+let S = loadState(storage, DEF, KEY, (reason) => {
+  const error = $('#err');
+  error.textContent = reason === 'corrupt'
+    ? 'Your saved data could not be read. Default data has been loaded.'
+    : 'Browser storage is unavailable. Your plan still works for this visit.';
+  error.hidden = false;
+});
+
 let S=loadState(localStorage,DEF,KEY);
+
 S.earnedBadges = normalizeEarnedBadges(S.earnedBadges);
 S.workload = normalizeWorkloadState(S.workload);
 S.demoMode = S.demoMode === true;
@@ -98,7 +113,7 @@ const cloud = initCloudSync({
   getState: () => S,
   isBusy: hasDraft,
   applyState: doc => {
-    if (!saveState(localStorage, { ...S, ...doc }, KEY)) return false;
+    if (!saveState(storage, { ...S, ...doc }, KEY)) return false;
     Object.assign(S, doc);
     tidyState();
     redraw();
@@ -107,7 +122,7 @@ const cloud = initCloudSync({
   // Another tab saved. Keep this tab's own screen state (the "_" fields).
   reload: () => {
     const ui = Object.fromEntries(Object.entries(S).filter(([name]) => name.startsWith('_')));
-    Object.assign(S, loadState(localStorage, DEF, KEY), ui);
+    Object.assign(S, loadState(storage, DEF, KEY), ui);
     tidyState();
     redraw();
   },
@@ -202,9 +217,17 @@ function save(){
   persist();
 }
 function persist() {
-  if (!saveState(localStorage, S, KEY)) $('#err').hidden = false;
+  saveState(storage, S, KEY, (reason) => {
+    const error = $('#err');
+    error.textContent = reason === 'quota'
+      ? 'Your browser storage is full. Free up some space to save your progress.'
+      : 'Browser storage is unavailable. Your plan still works for this visit.';
+    error.hidden = false;
+  });
+
   cloud.changed();
 }
+
 const SEED=[['Biology','Summarise Chapter 4','Read just the first page of Chapter 4'],['Maths','Practise 5 integration problems','Solve one worked example'],['History','Outline your essay introduction','Write one opening sentence'],['Physics','Review lab notes','Skim your lab notes once'],['English','Annotate the assigned poem','Underline three lines that stand out'],['Chemistry','Make 20 flashcards','Make 5 flashcards'],['CS','Debug assignment 3','Re-read the error message and note one clue']].map(x=>({s:x[0],t:x[1],tiny:x[2],done:false}));
 const HIST=[['Mon','Okay',4],['Tue','Great',7],['Wed','Low',2],['Thu','Okay',4],['Fri','Great',6],['Sat','Low',1],['Sun','Okay',3]].map(x=>({d:x[0],e:x[1],n:x[2]}));
 const FULL={Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday',Sat:'Saturday',Sun:'Sunday'};
@@ -1580,6 +1603,11 @@ else if(a==='fresh'){
   save();
   location.hash='#/onboard';
 }
+ fix-localstorage-errors
+
+else if(a==='ap'){panel();$('#ap').showModal()}else if(a==='apx')$('#ap').close();else if(a==='apr'){S.set={...DEF.set};save();apply();panel()}
+
+
 else if (a === 'undo-tog') {
   if (!pendingUndo) return;
   const { taskId, occurrenceKey: occKey } = pendingUndo;
@@ -2227,7 +2255,7 @@ document.addEventListener('change', e => {
     input.value = '';
     if (!file) return;
     file.text().then(raw => {
-      const result = importStudyBackup(localStorage, raw, DEF, KEY);
+      const result = importStudyBackup(storage, raw, DEF, KEY);
       if (!result.ok) {
         const fb = $('#backup-feedback');
         if (fb) {

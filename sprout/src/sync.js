@@ -108,18 +108,42 @@ export function createSync({
   // Cloud data goes through the same validation as saved data.
   const normalize = doc =>
     pick(loadState({ getItem: () => JSON.stringify(doc) }, defaults));
-  const readMeta = () => {
-    try { return JSON.parse(storage.getItem(SYNC_KEY)) || {}; } catch { return {}; }
-  };
-  const writeMeta = meta => storage.setItem(SYNC_KEY, JSON.stringify(meta));
+ const readMeta = () => {
+  try {
+    return storage ? JSON.parse(storage.getItem(SYNC_KEY)) || {} : {};
+  } catch {
+    return {};
+  }
+};
+
+const writeMeta = meta => {
+  try {
+    if (!storage) return false;
+    storage.setItem(SYNC_KEY, JSON.stringify(meta));
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const writeStorage = (key, value) => {
+  try {
+    if (!storage) return false;
+    storage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+};
   let userId = null, timer, failures = 0, queue = Promise.resolve(), lastSeen = pick(getState());
 
   // If the saved plan was lost, forget the base so the loss is not synced as a mass deletion.
-  try { JSON.parse(storage.getItem(STORAGE_KEY)).tasks.length; } catch {
-    const { base, ...meta } = readMeta();
-    if (base) writeMeta(meta);
-  }
-
+  try {
+  if (storage) JSON.parse(storage.getItem(STORAGE_KEY)).tasks.length;
+} catch {
+  const { base, ...meta } = readMeta();
+  if (base) writeMeta(meta);
+}
   const otherAccount = () => {
     const owner = readMeta().userId;
     return Boolean(owner && owner !== userId);
@@ -137,7 +161,7 @@ export function createSync({
     const meta = readMeta();
     const known = meta.userId === user && meta.base;
     const local = pick(getState());
-    if (meta.userId !== user) storage.setItem(BACKUP_KEY, JSON.stringify(local));
+    if (meta.userId !== user) writeStorage(BACKUP_KEY, JSON.stringify(local));
     const theirs = row && normalize(row.data);
     const editedAt = Math.max(meta.editedAt || 0, row?.data.editedAt || 0);
     const merged = row ? normalize(mergeDocs(known || empty, local, theirs,
@@ -211,7 +235,7 @@ export function createSync({
     // This device holds another account's data: add it to the new account, or drop it.
     async chooseAccountData(keepDevice) {
       if (!userId || !otherAccount()) return;
-      storage.setItem(BACKUP_KEY, JSON.stringify(pick(getState())));
+      writeStorage(BACKUP_KEY, JSON.stringify(pick(getState())));
       if (!keepDevice) {
         lastSeen = empty;
         if (!applyState(empty)) return;

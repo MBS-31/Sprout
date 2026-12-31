@@ -305,4 +305,31 @@ describe('createSync', () => {
     await vi.advanceTimersByTimeAsync(60000);
     expect(remote.read).not.toHaveBeenCalled();
   });
+  it('continues syncing when browser storage is unavailable', async () => {
+  const remote = cloud();
+  const laptop = device(remote, { storage: null });
+
+  laptop.edit(state => { state.tasks = [task(1)]; });
+
+  await expect(laptop.signIn()).resolves.toBeUndefined();
+
+  expect(remote.write).toHaveBeenCalled();
+});
+it('continues syncing when browser storage quota is exceeded', async () => {
+  const remote = cloud();
+  const brokenStorage = {
+    getItem: () => null,
+    setItem: () => {
+      throw Object.assign(new Error('Storage full'), {
+        name: 'QuotaExceededError',
+      });
+    },
+  };
+
+  const laptop = device(remote, { storage: brokenStorage });
+  laptop.edit(state => { state.tasks = [task(1)]; });
+
+  await expect(laptop.signIn()).resolves.toBeUndefined();
+  expect(remote.write).toHaveBeenCalled();
+});
 });
