@@ -16,6 +16,7 @@ function cleanup() {
 
 async function mountCalendarApp(state) {
   cleanup();
+  vi.setSystemTime(new Date('2026-12-30T10:00:00'));
   vi.resetModules();
   localStorage.setItem('sprout.v1', JSON.stringify(state));
   document.body.innerHTML = new DOMParser().parseFromString(html, 'text/html').body.innerHTML;

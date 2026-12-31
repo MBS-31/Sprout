@@ -167,7 +167,7 @@ describe('Pomodoro timer lifecycle edge cases', () => {
   });
 
   it('records cancelled sessions with fallback dateKey when invalid dateKey is given', () => {
-    const now = new Date('2026-12-29T09:30:00.000Z');
+    const now = new Date(2026, 11, 29, 23, 30);
     const partial = { ...newFocusTimer(25, { nowMs: now.getTime(), sessionId: 'c-1' }), left: 1440 };
     const result = recordFocusSession([], partial, { now, dateKey: 'not-a-date', status: 'cancelled' });
     expect(result.entry).toMatchObject({

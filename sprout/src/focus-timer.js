@@ -1,4 +1,6 @@
 // Deterministic timer transitions; browser interval management stays in main.js.
+import { localDateKey } from './recurrence.js';
+
 export const DEFAULT_POMODORO = Object.freeze({
   focusMinutes: 25,
   shortBreakMinutes: 5,
@@ -236,7 +238,7 @@ export function recordFocusSession(history, timer, { now = new Date(), dateKey, 
   const completedAt = now.toISOString();
   const date = typeof dateKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateKey)
     ? dateKey
-    : completedAt.slice(0, 10);
+    : localDateKey(now);
   const entry = {
     id: `${now.getTime()}-${list.length + 1}`,
     ...(sessionId ? { sessionId } : {}),
@@ -248,6 +250,7 @@ export function recordFocusSession(history, timer, { now = new Date(), dateKey, 
     status: safeStatus,
     mode: 'focus',
     ...(typeof energy === 'string' && energy ? { energy } : {}),
+    ...(timer.subject ? { subject: timer.subject } : {}),
   };
   const updated = [...list, entry].slice(-MAX_FOCUS_HISTORY);
   const completedFocus = safeStatus === 'completed'
@@ -295,6 +298,8 @@ export function sanitizeActiveTimer(raw) {
     recorded: Boolean(raw.recorded),
     sessionId,
     endsAt,
+    ...(typeof raw.subject === 'string' && raw.subject ? { subject: raw.subject } : {}),
+    ...(Number.isSafeInteger(raw.taskId) ? { taskId: raw.taskId } : {}),
   };
 }
 
@@ -335,6 +340,7 @@ export function sanitizeFocusHistory(raw) {
       status,
       mode: 'focus',
       ...(typeof item.energy === 'string' && item.energy ? { energy: item.energy } : {}),
+      ...(typeof item.subject === 'string' && item.subject.trim() ? { subject: item.subject.trim() } : {}),
     });
   }
   return valid.slice(-MAX_FOCUS_HISTORY);

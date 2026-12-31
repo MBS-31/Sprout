@@ -2365,8 +2365,6 @@ code{background:var(--sage);padding:1px 6px;border-radius:6px}
   .wl-item, .wl-badge, .wl-metrics > div { border-color: CanvasText }
 }
 
- feature/task-search-filter-sort
-
 /* ==========================================
    TASK SEARCH & FILTER REDESIGN
    Theme-aware: Auto / Light / Dark
@@ -4737,3 +4735,10 @@ code{background:var(--sage);padding:1px 6px;border-radius:6px}
   .cal-day, .cal-badge, .cal-dot, .cal-event, .cal-detail-item, .cal-summary li { border-color: CanvasText }
 }
 
+
+.study-pick{display:block;margin:0 auto 12px;max-width:320px}
+.study-pick select{display:block;width:100%}
+.subj-list{list-style:none;padding:0}
+.subj-list li{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin-bottom:12px}
+.subj-bar{grid-column:1/-1;height:10px;background:var(--sage);border-radius:5px;overflow:hidden}
+.subj-bar span{display:block;height:100%}
