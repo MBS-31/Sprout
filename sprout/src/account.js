@@ -1,6 +1,6 @@
 // Optional account and cloud sync. Without configuration the app stays local-only.
 import { createSync } from './sync.js';
-import { STORAGE_KEY } from './storage.js';
+import { getBrowserStorage, STORAGE_KEY } from './storage.js';
 
 const TABLE = 'sprout_state';
 const STATUS = {
@@ -86,7 +86,7 @@ export function initCloudSync(host, {
 
   sync = createSync({
     ...host,
-    storage: localStorage,
+    storage: getBrowserStorage(),
     remote: supabaseRemote(client),
     onStatus: render,
     isOnline: () => navigator.onLine !== false,

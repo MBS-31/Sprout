@@ -5,11 +5,35 @@ import { normalizeWorkloadState } from './workload-monitor.js';
 
 export const STORAGE_KEY = 'sprout.v1';
 
-export function loadState(storage, defaults, key = STORAGE_KEY) {
+export function getStorageError(error) {
+  if (
+    error?.name === 'QuotaExceededError' ||
+    error?.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+    error?.code === 22 ||
+    error?.code === 1014
+  ) {
+    return 'quota';
+  }
+  if (error?.name === 'SecurityError' || error?.name === 'NotAllowedError') {
+    return 'unavailable';
+  }
+  return 'unknown';
+}
+
+export function getBrowserStorage() {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+export function loadState(storage, defaults, key = STORAGE_KEY, onError = () => {}) {
   try {
     const restored = JSON.parse(storage.getItem(key) || '{}');
     if (!restored || typeof restored !== 'object' || Array.isArray(restored)) {
-      return structuredClone(defaults);
+     onError('corrupt');
+     return structuredClone(defaults);
     }
     for (const field of ['tasks', 'hist', 'completionHistory', 'occurrenceHistory']) {
       if (!Array.isArray(defaults[field])) continue;
@@ -79,16 +103,23 @@ export function loadState(storage, defaults, key = STORAGE_KEY) {
       );
     }
     return merged;
-  } catch {
-    return structuredClone(defaults);
-  }
+ } catch (error) {
+   onError(
+    !storage ? 'unavailable' :
+    error instanceof SyntaxError ? 'corrupt' :
+    getStorageError(error),
+    error
+  );
+  return structuredClone(defaults);
+}
 }
 
-export function saveState(storage, state, key = STORAGE_KEY) {
+export function saveState(storage, state, key = STORAGE_KEY, onError = () => {}) {
   try {
     storage.setItem(key, JSON.stringify(state));
     return true;
-  } catch {
+  } catch (error) {
+    onError(getStorageError(error), error);
     return false;
   }
 }
