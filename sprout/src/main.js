@@ -1580,8 +1580,6 @@ else if(a==='fresh'){
   save();
   location.hash='#/onboard';
 }
-else if(a==='ap'){panel();$('#ap').showModal()}else if(a==='apx')$('#ap').close();else if(a==='apr'){S.set={...DEF.set};save();apply();panel()}
-
 else if (a === 'undo-tog') {
   if (!pendingUndo) return;
   const { taskId, occurrenceKey: occKey } = pendingUndo;
@@ -2175,8 +2173,6 @@ document.addEventListener('keydown',e=>{
   }
   // Escape leaves the timer, but not while someone is using its settings or history.
   if(e.key==='Escape'&&T.on&&!$('dialog[open]')&&!e.target.closest?.('.fs-panels'))location.hash='#/today';
-
-  if(e.key==='Escape'&&T.on&&!e.target.closest?.('.fs-panels'))location.hash='#/today';
 
   const step={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];
   if(!step||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||!e.target.matches?.('[role="radio"]'))return;
